@@ -1,0 +1,39 @@
+name: MET Algeria
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: met
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build met.json
+        run: |
+          mkdir -p data
+          python met/fetch_met.py --out data/met.json
+
+      - name: Publish to met-data branch
+        run: |
+          git config user.name "met-bot"
+          git config user.email "met-bot@users.noreply.github.com"
+          git checkout --orphan met-data
+          git rm -rf --cached . > /dev/null 2>&1 || true
+          git add -f data/met.json
+          git commit -q -m "MET update"
+          git push --force origin met-data
